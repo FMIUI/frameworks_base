@@ -91,7 +91,7 @@ public class NotificationBackgroundView extends View implements Dumpable,
     // When true, the blur region is forced to alpha 0 (dropped from the aggregator) but kept around.
     private boolean mBlurRegionSuppressed;
     private float mBlurRegionFade = 1f;
-    /** Re-tints the card when the media artwork starts or stops covering its window blur. */
+    /** Re-tints the card when the media artwork or the ambient display hides its window blur. */
     private final Runnable mArtListener = () -> {
         // A background not set up yet takes the art state when it is.
         if (mBackground != null) setTint(mTintColor != 0 ? mTintColor : mNormalColor);
@@ -513,7 +513,11 @@ public class NotificationBackgroundView extends View implements Dumpable,
         // The light COS card glass was measured over COS's bright shade, but this shade is dark
         // glass in both themes. A light frost keeps the light theme's dark and accent text
         // readable on it, as on a heads-up card.
-        final int surface = artCoversBlur()
+        // The window blur is not drawn on the ambient display, and the light card's dark text
+        // needs its frost there too.
+        final boolean frostHere = artCoversBlur() || (cos
+                && mCosMaterial == COS_LIGHT_CARD_MATERIAL && LockscreenStack.getDozing());
+        final int surface = frostHere
                 ? surfaceFor(tintColor)
                 : cos
                         ? (mCosMaterial == COS_LIGHT_CARD_MATERIAL ? COS_LIGHT_CARD_FROST
@@ -530,7 +534,7 @@ public class NotificationBackgroundView extends View implements Dumpable,
             // Only the blur drawable is drawn while it exists: over the lock screen art, which
             // hides the window blur, it carries the frost itself.
             mBackgroundBlurDrawable.setColor(
-                    cos && !artCoversBlur() ? Color.TRANSPARENT : surfaceFor(tintColor));
+                    cos && !frostHere ? Color.TRANSPARENT : surfaceFor(tintColor));
         }
         mTintColor = tintColor;
         setStatefulColors();
